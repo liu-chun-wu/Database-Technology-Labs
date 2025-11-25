@@ -5,7 +5,7 @@ Lab 4 is a slightly bigger project consisting of four parts.
 ## Lab 4 Part A
 Your report must contain the following file:
 
-* `lab4A.pdf` file with the EER and RM diagrams, **as a PDF document**
+* `lab4A.pdf` file with the EER diagram, **as a PDF document**
 
 Place this file into this gitlab folder.
 
@@ -18,16 +18,15 @@ You may use [draw.io](https://www.draw.io) to create the diagrams (but you do no
 3. Follow the instructions from the template and implement the assignment
 4. Save the `template.drawio` and export the final `lab4A.pdf` diagram as a PDF file
 5. Place this PDF file in this folder
-5. Submit as described in the [README](https://gitlab.liu.se/olaha93/db/-/blob/master/README.md)
+5. Hand in as described in the [README](https://gitlab.liu.se/olaha93/db/-/blob/master/README.md)
 
 ## Lab 4 Part B
-Discuss your design at the mandatory teaching session. 
-Fix the design and submit it as part B. Part C requires Part B being approved.
+Once your EER diagram has been approved, create a relational database schema from the EER diagram by applying the translation algorithm introduced in the course. Your report must contain the following file:
 
-* Submit EER-diagram and Relational Model as a `lab4B.pdf`
+* `lab4B.pdf` file with the a representation of the relational schema, **as a PDF document**
 
 ## Lab 4 Part C
-This is the implementational phase of the project. **Do not start coding until your EER and RM are approved!**
+This is the implementational phase of the project. **Do not start coding until your EER and relational schema are approved!**
 
 After you've verified that the test scripts return expected results, the following must be handed in: 
 
