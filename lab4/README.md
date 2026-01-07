@@ -69,6 +69,6 @@ Common errors are rounding errors and route errors
 You will most likely run into problems during the coding phase! Create issues, tag your lab assistant and reference the part of the code where you have a problem. -->
 
 ## Lab 4 Part D
-Submit the approved `lab4C.sql` to Urkund. Rename the SQL-file from `lab4C.sql` to `lab4.txt` and send it to Urkund. Details are on course website.
+Rename the approved (!) SQL-file from `lab4C.sql` to `lab4.txt` and upload it to Lisam for plagiarism checking. To this end, go to the Lisam page mentioned for Assignment 4d on the course Website, click on 'Submissions', and upload the file.
 
 
