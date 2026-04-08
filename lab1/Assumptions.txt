@@ -1,0 +1,3 @@
+Specialization: Total and Overlapping, assuming every person in the database must be an actor, a director, or both.
+
+Directs Mapping: Since each episode is directed by exactly one director, the relationship and its payment attribute are merged into the Episode relation for efficiency.
