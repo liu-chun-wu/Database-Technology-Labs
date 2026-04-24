@@ -346,36 +346,69 @@ So inner join is the most precise for this purpose.
 /* Question 19:
 a) Remove all suppliers in Los Angeles from the jbsupplier table.
 b) Explain what you did and why. */
-DELETE FROM jbsale
-WHERE item IN (
-	SELECT id FROM jbitem 
-    WHERE supplier IN (
-		SELECT id FROM jbsupplier 
-        WHERE city = ( SELECT id FROM jbcity WHERE name='Los Angeles')));
-        
-DELETE FROM jbitem
-WHERE supplier IN ( 
-	SELECT id FROM jbsupplier 
-    WHERE city = ( SELECT id FROM jbcity WHERE name = 'Los Angeles'));
-    
-DELETE FROM jbsupply
-WHERE supplier IN (
-	SELECT id FROM jbsupplier
-    WHERE city = ( SELECT id FROM jbcity WHERE name = 'Los Angeles'));
 
-DELETE FROM jblowprice
-WHERE supplier IN ( 
-	SELECT id FROM jbsupplier 
-    WHERE city = ( SELECT id FROM jbcity WHERE name = 'Los Angeles'));
-    
+/* 1. Make sale rows disappear automatically when their item is deleted */
+ALTER TABLE jbsale
+DROP FOREIGN KEY fk_sale_item;
+
+ALTER TABLE jbsale
+ADD CONSTRAINT fk_sale_item
+FOREIGN KEY (item) REFERENCES jbitem(id)
+ON DELETE CASCADE;
+
+/* 2. Make items disappear automatically when their supplier is deleted */
+ALTER TABLE jbitem
+DROP FOREIGN KEY fk_item_supplier;
+
+ALTER TABLE jbitem
+ADD CONSTRAINT fk_item_supplier
+FOREIGN KEY (supplier) REFERENCES jbsupplier(id)
+ON DELETE CASCADE;
+
+/* 3. Make supply rows disappear automatically when their supplier is deleted */
+ALTER TABLE jbsupply
+DROP FOREIGN KEY fk_supply_supplier;
+
+ALTER TABLE jbsupply
+ADD CONSTRAINT fk_supply_supplier
+FOREIGN KEY (supplier) REFERENCES jbsupplier(id)
+ON DELETE CASCADE;
+
+/* 4. If jblowprice exists from Q14, it also references jbsupplier */
+ALTER TABLE jblowprice
+DROP FOREIGN KEY fk_lowp_supplier;
+
+ALTER TABLE jblowprice
+ADD CONSTRAINT fk_lowp_supplier
+FOREIGN KEY (supplier) REFERENCES jbsupplier(id)
+ON DELETE CASCADE;
+
+/* 5. Now delete the Los Angeles supplier */
 DELETE FROM jbsupplier
-WHERE city = ( SELECT id FROM jbcity WHERE name = 'Los Angeles');
+WHERE city = (
+    SELECT id
+    FROM jbcity
+    WHERE name = 'Los Angeles'
+);
 
-SELECT * FROM jbsupplier WHERE city = (SELECT id FROM jbcity WHERE name = 'Los Angeles');
-/* Answer: The error occurred because there are related tuples that must also be deleted.
-Based on the company schema, we can see that jbsupplier is referenced by jbsupply, jbitem and jblowprice.
-Furthermore, jbitem is referenced by jbsale. Therefore, we need to delete them one by one from the bottom up.
-Once we have deleted all the related tuples, jbsupplier can finally be deleted. */
+/*
+Question 19b:
+
+Deleting the supplier located in Los Angeles fails at first because that supplier
+is referenced by foreign keys from other tables. In particular, the supplier
+Koret supplies items such as Earrings and Gold Ring. Some of these items may
+also be referenced by sales.
+
+Instead of manually deleting all related tuples, I changed the relevant foreign
+key constraints to use ON DELETE CASCADE. This means that when the supplier
+tuple is deleted, the DBMS automatically deletes the dependent tuples that
+refer to it, while still preserving referential integrity.
+
+After redefining the foreign keys with ON DELETE CASCADE, I only need to
+delete the supplier whose city is Los Angeles. I did not use the constants 199
+or 900; I retrieved the city id through a subquery using the city name
+'Los Angeles'.
+*/
 
 /* Question 20
 Drop and redefine the jbsale_supply view to also consider suppliers
@@ -390,3 +423,17 @@ LEFT JOIN jbsale AS s ON i.id = s.item;
 
 SELECT supplier, sum(ifnull(quantity, 0)) AS sum FROM jbsale_supply
 GROUP BY supplier;
+
+/*Output:
++--------------+------+
+| supplier     | sum  |
++--------------+------+
+| Cannon       |    6 |
+| Fisher-Price |    0 |
+| Levi-Strauss |    1 |
+| Playskool    |    2 |
+| White Stag   |    4 |
+| Whitman's    |    2 |
++--------------+------+
+6 rows in set (0.00 sec)
+*/
