@@ -1,0 +1,92 @@
+mysql> source Question10MakeBooking.sql;
++---------------------------------------------------------------------------------+
+| Message                                                                         |
++---------------------------------------------------------------------------------+
+| Testing script for Question 10, Adds a booking, should be run in both terminals |
++---------------------------------------------------------------------------------+
+1 row in set (0.00 sec)
+
++--------------------------------------+
+| Message                              |
++--------------------------------------+
+| Adding a reservations and passengers |
++--------------------------------------+
+1 row in set (0.00 sec)
+
+Query OK, 3 rows affected (0.00 sec)
+
+Query OK, 4 rows affected (0.01 sec)
+
+Query OK, 4 rows affected (0.02 sec)
+
+Query OK, 4 rows affected (0.02 sec)
+
+Query OK, 4 rows affected (0.02 sec)
+
+Query OK, 4 rows affected (0.01 sec)
+
+Query OK, 4 rows affected (0.01 sec)
+
+Query OK, 4 rows affected (0.01 sec)
+
+Query OK, 4 rows affected (0.01 sec)
+
+Query OK, 4 rows affected (0.24 sec)
+
+Query OK, 4 rows affected (0.02 sec)
+
+Query OK, 4 rows affected (0.02 sec)
+
+Query OK, 4 rows affected (0.02 sec)
+
+Query OK, 4 rows affected (0.01 sec)
+
+Query OK, 4 rows affected (0.01 sec)
+
+Query OK, 4 rows affected (0.02 sec)
+
+Query OK, 4 rows affected (0.02 sec)
+
+Query OK, 4 rows affected (0.02 sec)
+
+Query OK, 4 rows affected (0.01 sec)
+
+Query OK, 4 rows affected (0.01 sec)
+
+Query OK, 3 rows affected (0.01 sec)
+
+Query OK, 4 rows affected (0.02 sec)
+
+Query OK, 3 rows affected (0.01 sec)
+
++----------+
+| SLEEP(5) |
++----------+
+|        0 |
++----------+
+1 row in set (5.00 sec)
+
++------------------------------------------------------------------------------+
+| Message                                                                      |
++------------------------------------------------------------------------------+
+| Making payment, supposed to work for one session and be denied for the other |
++------------------------------------------------------------------------------+
+1 row in set (0.00 sec)
+
++----------------------------------------------------------------------------------+
+| Message                                                                          |
++----------------------------------------------------------------------------------+
+| There are not enough seats available on the flight anymore, deleting reservation |
++----------------------------------------------------------------------------------+
+1 row in set (0.00 sec)
+
+Query OK, 26 rows affected (0.00 sec)
+
++-----------------------------------------------------------------------------------------+------------------+
+| Message                                                                                 | nr_of_free_seats |
++-----------------------------------------------------------------------------------------+------------------+
+| Nr of free seats on the flight (should be 19 if no overbooking occured, otherwise -2):  |               19 |
++-----------------------------------------------------------------------------------------+------------------+
+1 row in set (0.00 sec)
+
+mysql> 
