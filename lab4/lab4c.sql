@@ -605,6 +605,10 @@ JOIN Airport AS departure_airport
 JOIN Airport AS arrival_airport
   ON arrival_airport.airport_code = r.arrival_airport_code;
 
+-- ============================================================
+-- Question 8: Theoretical questions
+-- ============================================================
+
 -- ------------------------------------------------------------
 -- Question 8a:
 -- How can the credit card information in the database be
@@ -613,24 +617,25 @@ JOIN Airport AS arrival_airport
 --
 -- Credit card information should not be stored in plain text.
 -- In a real system, the database should store as little credit
--- card information as possible, for example only the last four
--- digits of the card number when full information is not needed.
+-- card information as possible. For example, if the full card
+-- number is not needed after the payment has been processed, only
+-- the last four digits should be stored.
 --
 -- If the full credit card number must be stored, it should be
--- encrypted using a secure encryption method, and the encryption
--- key should be stored separately from the database. Access to
+-- encrypted using a secure encryption method. The encryption key
+-- should not be stored together with the database data. Access to
 -- the Payment table should also be restricted so that only trusted
--- database users or stored procedures can read or modify payment
--- information.
+-- users or stored procedures can read or modify payment information.
 --
--- Communication between the frontend and backend should use secure
--- encrypted connections, such as HTTPS or SSL/TLS, so that card
--- information cannot be intercepted during transmission.
+-- Communication between the frontend and the database/backend
+-- should use encrypted connections, such as HTTPS or SSL/TLS, to
+-- prevent attackers from intercepting credit card information during
+-- transmission.
 --
--- In addition, logs should not contain full credit card numbers,
+-- In addition, logs should never contain full credit card numbers,
 -- and database permissions should follow the principle of least
--- privilege. This means that users and applications should only
--- have access to the data and operations that they actually need.
+-- privilege. This means that each user or application should only
+-- have access to the operations and data that it actually needs.
 
 
 -- ------------------------------------------------------------
@@ -639,102 +644,273 @@ JOIN Airport AS arrival_airport
 -- instead of writing the same functions in the frontend.
 -- ------------------------------------------------------------
 --
--- 1. Centralized business logic:
---    Stored procedures keep the booking logic inside the database.
---    This makes the system easier to maintain because all clients
---    use the same implementation for actions such as adding
---    reservations, adding passengers, and making payments.
+-- Advantage 1: Centralized business logic
+-- Stored procedures keep important business logic inside the
+-- database. For example, the rules for adding reservations, adding
+-- passengers, adding contacts, and making payments are implemented
+-- in one place. This reduces duplication and makes the system easier
+-- to maintain.
 --
--- 2. Better security:
---    The frontend does not need to directly modify the tables.
---    Instead, it can call predefined procedures. This reduces the
---    risk of incorrect table updates and makes it easier to restrict
---    database permissions.
+-- Advantage 2: Better security and controlled access
+-- The frontend does not need to directly modify the database tables.
+-- Instead, it can call predefined procedures. This makes it easier
+-- to restrict permissions and prevents clients from bypassing
+-- important checks, such as whether a contact passenger belongs to
+-- the reservation or whether enough seats are available.
 --
--- 3. Reduced communication cost:
---    Stored procedures execute on the database server. Complex
---    operations that require several SQL statements can be performed
---    with a single procedure call from the frontend, reducing the
---    amount of data sent between the frontend and the database server.
+-- Advantage 3: Reduced communication cost
+-- Stored procedures are executed on the database server. A complex
+-- operation that requires several SQL statements can be performed
+-- with one procedure call from the frontend. This reduces the amount
+-- of communication between the frontend and the database server.
 --
 -- Additional advantage:
---    Stored procedures can enforce complex constraints that are
---    difficult to express using only primary keys and foreign keys,
---    such as checking whether a contact passenger is already part
---    of a reservation.
+-- Stored procedures can enforce complex constraints that are not
+-- convenient to express using only primary keys and foreign keys.
+
+
+-- ============================================================
+-- Question 9: Transaction isolation
+-- ============================================================
+
+-- ------------------------------------------------------------
+-- Question 9a:
+-- In session A, add a new reservation.
+-- ------------------------------------------------------------
+--
+-- To test transaction isolation, two independent SQL sessions were
+-- opened. We call them session A and session B.
+--
+-- In both sessions, a transaction was started:
+--
+-- START TRANSACTION;
+--
+-- In session A, a new reservation was added by calling
+-- addReservation. This inserted a new tuple into the Reservation
+-- table, but the transaction in session A was not committed yet.
+--
+-- The purpose of this step was to create an uncommitted change in
+-- session A and then observe how session B sees or interacts with
+-- that change.
 
 
 -- ------------------------------------------------------------
--- Question 9:
--- Transaction observation
+-- Question 9b:
+-- Is this reservation visible in session B? Why? Why not?
 -- ------------------------------------------------------------
 --
--- In MariaDB, each SQL statement is normally committed automatically
--- unless an explicit transaction is started with START TRANSACTION.
--- When two SQL sessions are used at the same time, each session has
--- its own transaction context.
+-- The reservation inserted in session A was not visible in session B
+-- before session A committed the transaction.
 --
--- If one transaction inserts or updates rows but has not committed
--- yet, another transaction may not immediately see the same database
--- state, depending on the isolation level. MariaDB commonly uses
--- REPEATABLE READ as the default isolation level. This means that
--- a transaction may continue to see the same snapshot of data during
--- its execution.
+-- This happens because MariaDB/InnoDB uses transaction isolation.
+-- By default, MariaDB commonly uses the REPEATABLE READ isolation
+-- level. Under this isolation level, each transaction works with a
+-- consistent view of the database and does not see uncommitted
+-- changes made by other transactions.
 --
--- Write operations can also create locks. For example, SELECT ...
--- FOR UPDATE locks the selected rows until the transaction commits
--- or rolls back. Other transactions that try to update or lock the
--- same rows must wait. This behavior is important for preventing
--- inconsistent updates when several users access the database at
--- the same time.
+-- If session B could see the uncommitted reservation from session A,
+-- that would be a dirty read. Dirty reads are unsafe because session
+-- A might later execute ROLLBACK, in which case the reservation would
+-- disappear even though session B had already seen it.
+--
+-- Therefore, the reservation becomes visible to session B only after
+-- session A commits.
 
 
 -- ------------------------------------------------------------
--- Question 10:
--- Concurrency and overbooking
+-- Question 9c:
+-- What happens if you try to modify the reservation from A in B?
+-- Explain what happens and how this relates to isolation.
 -- ------------------------------------------------------------
 --
--- The purpose of Question 10 is to test whether two users can
--- concurrently pay for reservations on the same flight and cause
--- an overbooking.
+-- If session B tries to modify the same reservation while session A
+-- has not committed yet, session B cannot freely update that tuple.
+-- The tuple inserted or updated by session A is protected by locks
+-- until session A commits or rolls back.
 --
--- The test was executed in two independent SQL sessions. Both
--- sessions attempted to make a booking for 21 passengers on the
--- same flight. Since the airplane has only 40 seats, both bookings
--- cannot be accepted at the same time.
+-- In practice, session B may have to wait for session A to finish.
+-- If session A commits, the tuple becomes visible and session B can
+-- continue according to the new committed state. If session A rolls
+-- back, the tuple is removed and session B cannot update it because
+-- it no longer exists.
 --
--- Expected behavior:
---    One payment should succeed.
---    The other payment should be rejected.
---    The final number of free seats should be 19.
---
--- Observed behavior:
---    One session successfully completed the payment.
---    The other session received the message:
---
---    'There are not enough seats available on the flight anymore, deleting reservation'
---
---    The final number of free seats was 19.
---
--- This means that no overbooking occurred. If both 21-passenger
--- bookings had been accepted, the number of free seats would have
--- become -2, which would indicate overbooking.
---
--- The addPayment procedure prevents this problem by using a
--- transaction and SELECT ... FOR UPDATE. The procedure first locks
--- the reservation row and then locks the corresponding flight row.
--- This makes concurrent payments for the same flight execute in a
--- serialized way.
---
--- As a result, the second transaction must wait until the first
--- transaction commits. After that, it recalculates the number of
--- free seats. Since only 19 seats remain after the first successful
--- 21-passenger booking, the second booking is rejected and its
--- reservation is deleted.
---
--- Therefore, the payment step is protected against concurrent
--- overbooking.
+-- This behavior is related to the isolation property of ACID.
+-- Isolation ensures that concurrent transactions do not interfere
+-- with each other in a way that exposes temporary or inconsistent
+-- states. The lock prevents two transactions from modifying the same
+-- data item at the same time in an unsafe order.
 
+
+-- ============================================================
+-- Question 10: Concurrent transactions and overbooking
+-- ============================================================
+
+-- ------------------------------------------------------------
+-- Question 10a:
+-- Did overbooking occur when the scripts were executed?
+-- If so, why? If not, why not?
+-- ------------------------------------------------------------
+--
+-- Overbooking did not occur in our final implementation.
+--
+-- The Question10MakeBooking.sql script was executed in two
+-- independent SQL sessions at the same time. Each session tried to
+-- make a booking for 21 passengers on the same flight. Since the
+-- airplane has 40 seats, both bookings cannot be accepted.
+--
+-- One session successfully completed the payment. The other session
+-- was rejected with the message:
+--
+-- 'There are not enough seats available on the flight anymore, deleting reservation'
+--
+-- The final number of free seats was 19 in both sessions:
+--
+--     40 - 21 = 19
+--
+-- If overbooking had occurred, both 21-passenger bookings would have
+-- been accepted, resulting in 42 booked passengers:
+--
+--     40 - 42 = -2
+--
+-- Since the final number of free seats was 19 instead of -2, only one
+-- booking was accepted and no overbooking occurred.
+--
+-- This matches the intended behavior of the Q10 test script, which
+-- says that at most one of the two parallel bookings should be
+-- possible. The script also checks whether the final number of free
+-- seats is 19 or -2. :contentReference[oaicite:2]{index=2}
+
+
+-- ------------------------------------------------------------
+-- Question 10b:
+-- Can an overbooking theoretically occur? If an overbooking is
+-- possible, in what order must the lines of code be executed?
+-- ------------------------------------------------------------
+--
+-- Without proper transaction control and locking, overbooking can
+-- theoretically occur.
+--
+-- The dangerous case is a race condition in addPayment. The problem
+-- would occur if two sessions both check the number of free seats
+-- before either session inserts its payment.
+--
+-- A possible unsafe order would be:
+--
+-- 1. Session A starts addPayment.
+-- 2. Session A calculates free seats and sees 40 available seats.
+-- 3. Session B starts addPayment before Session A inserts Payment.
+-- 4. Session B also calculates free seats and sees 40 available seats.
+-- 5. Session A inserts a payment for 21 passengers and commits.
+-- 6. Session B inserts a payment for 21 passengers and commits.
+--
+-- The final result would be 42 paid passengers on a flight with only
+-- 40 seats, so calculateFreeSeats would return -2.
+--
+-- This happens because the seat check and the payment insert are not
+-- protected as one critical section. Both sessions read the same old
+-- state and both decide that payment is allowed.
+
+
+-- ------------------------------------------------------------
+-- Question 10c:
+-- Try to make the theoretical case occur using SELECT sleep(5).
+-- If it is not possible, motivate why.
+-- ------------------------------------------------------------
+--
+-- The test script uses SELECT SLEEP(5) to make both sessions overlap
+-- in time before the payment step. This increases the chance that
+-- both sessions try to pay for their reservations at nearly the same
+-- time.
+--
+-- In an implementation without proper locking inside addPayment, this
+-- sleep could make the theoretical overbooking case occur, because
+-- both sessions might calculate the same number of free seats before
+-- either payment is committed.
+--
+-- In our final implementation, the overbooking case did not occur.
+-- The reason is that addPayment uses SELECT ... FOR UPDATE to lock
+-- the relevant reservation row and the corresponding flight row
+-- during the payment process.
+--
+-- Therefore, even if both sessions wake up after SLEEP(5) at nearly
+-- the same time, only one session can hold the lock for the flight
+-- row first. The other session has to wait. When the first session
+-- commits, the second session continues and recalculates the number
+-- of free seats. At that point, only 19 seats remain, so the second
+-- payment is rejected.
+--
+-- This is why the sleep test confirms that the locking solution works
+-- instead of causing overbooking.
+
+
+-- ------------------------------------------------------------
+-- Question 10d:
+-- Modify the implementation so that overbookings are no longer
+-- possible using transaction and locking commands. Motivate why the
+-- solution solves the issue and show that it does not deadlock.
+-- ------------------------------------------------------------
+--
+-- The solution is implemented in addPayment.
+--
+-- The payment operation is wrapped in a transaction:
+--
+-- START TRANSACTION;
+-- ...
+-- COMMIT;
+--
+-- Inside the transaction, the procedure first locks the reservation
+-- row:
+--
+-- SELECT flight_id, contact_passport_number
+-- INTO reservation_flight_id, contact_number
+-- FROM Reservation
+-- WHERE reservation_number = input_reservation_nr
+-- FOR UPDATE;
+--
+-- Then it locks the corresponding flight row:
+--
+-- SELECT f.flight_id
+-- INTO locked_flight_id
+-- FROM Flight AS f
+-- WHERE f.flight_id = reservation_flight_id
+-- FOR UPDATE;
+--
+-- After these locks have been acquired, addPayment counts the number
+-- of passengers in the reservation and recalculates the number of
+-- free seats. If there are enough seats, the payment is inserted. If
+-- there are not enough seats, the reservation and its passengers are
+-- deleted and the error message is returned.
+--
+-- This solves the issue because concurrent payments for the same
+-- flight are serialized. Two sessions cannot simultaneously check
+-- and update the payment state for the same flight. The second
+-- transaction must wait for the first transaction to commit or roll
+-- back, and then it checks the updated number of free seats.
+--
+-- The solution also avoids deadlock because all concurrent payments
+-- lock resources in the same order:
+--
+-- 1. The reservation row.
+-- 2. The flight row.
+--
+-- The flight row is the common resource for competing bookings on
+-- the same flight. Since the lock is held only during the payment
+-- check and payment insertion, the common resource is locked for a
+-- short period of time.
+--
+-- The Q10 execution result confirmed the solution:
+--
+-- Session 1:
+-- The payment was rejected with:
+-- 'There are not enough seats available on the flight anymore, deleting reservation'
+-- Final nr_of_free_seats = 19
+--
+-- Session 2:
+-- The payment was accepted successfully.
+-- Final nr_of_free_seats = 19
+--
+-- Therefore, the final implementation is safe against this concurrent
+-- overbooking scenario.
 
 -- ------------------------------------------------------------
 -- Secondary index suggestion
